@@ -1,0 +1,20 @@
+# MATLAB Data Files (too large for GitHub)
+*.mat
+*.asv
+
+# Generated Output
+*.pdf
+Final_Report_PDF/
+
+# OS Files
+Thumbs.db
+.DS_Store
+desktop.ini
+
+# MATLAB temp
+*.m~
+*.autosave
+
+# Video output
+*.mp4
+*.avi
