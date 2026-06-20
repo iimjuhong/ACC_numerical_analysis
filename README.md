@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🚗 자율주행 차량 위치 추정 및 적응형 순항 제어 시뮬레이션
+# 자율주행 차량 위치 추정 및 적응형 순항 제어 시뮬레이션
 
 **Autonomous Vehicle Localization & Adaptive Cruise Control Simulation**
 
@@ -14,35 +14,35 @@
 
 ---
 
-## 📋 목차
+## 목차
 
-- [프로젝트 개요](#-프로젝트-개요)
-- [전체 파이프라인 구조](#-전체-파이프라인-구조)
-- [Task 1: 종방향 속도 추정](#-task-1-종방향-속도-추정)
-- [Task 2: 요레이트 및 헤딩 추정](#-task-2-요레이트-및-헤딩-추정)
-- [Task 3: 2D 위치 추정 (센서 융합)](#-task-3-2d-위치-추정-센서-융합)
-- [Task 4: 알고리즘 벤치마크](#-task-4-알고리즘-벤치마크)
-- [Task 5 & 6: 3D ACC 시뮬레이션](#-task-5--6-3d-acc-시뮬레이션)
-- [수학적 기반 상세](#-수학적-기반-상세)
-- [실행 방법](#-실행-방법)
-- [파일 구조](#-파일-구조)
-- [핵심 최적화 및 버그 수정 이력](#-핵심-최적화-및-버그-수정-이력)
+- [프로젝트 개요](#프로젝트-개요)
+- [전체 파이프라인 구조](#전체-파이프라인-구조)
+- [Task 1: 종방향 속도 추정](#task-1-종방향-속도-추정)
+- [Task 2: 요레이트 및 헤딩 추정](#task-2-요레이트-및-헤딩-추정)
+- [Task 3: 2D 위치 추정 (센서 융합)](#task-3-2d-위치-추정-센서-융합)
+- [Task 4: 알고리즘 벤치마크](#task-4-알고리즘-벤치마크)
+- [Task 5 & 6: 3D ACC 시뮬레이션](#task-5--6-3d-acc-시뮬레이션)
+- [수학적 기반 상세](#수학적-기반-상세)
+- [실행 방법](#실행-방법)
+- [파일 구조](#파일-구조)
+- [핵심 최적화 및 버그 수정 이력](#핵심-최적화-및-버그-수정-이력)
 
 ---
 
-## 🎯 프로젝트 개요
+## 프로젝트 개요
 
-본 프로젝트는 **자율주행 차량**의 **정밀 위치 추정(Localization)**과 **적응형 순항 제어(ACC, Adaptive Cruise Control)**를 다루는 통합 시뮬레이션 시스템입니다.
+본 프로젝트는 자율주행 차량의 정밀 위치 추정(Localization)과 적응형 순항 제어(ACC, Adaptive Cruise Control)를 다루는 통합 시뮬레이션 시스템입니다.
 
 실제 차량에서 수집된 100Hz 센서 데이터(IMU, GPS, 휠스피드, 자이로스코프 등)를 기반으로, 아래와 같은 복잡한 주행 시나리오에서 강건한 성능을 확보합니다:
 
 | 시나리오 | 설명 |
 |:---|:---|
-| 🏔️ **터널 진입** | GPS 신호가 완전히 차단되는 음영 구간 |
-| 📡 **GPS 단독 고장** | GPS만 블로킹되고 나머지 센서는 정상 |
-| 🔄 **Yaw 센서 고장** | 자이로/요레이트 센서 측정 업데이트 차단 |
-| 🚙 **컷인 대응** | 인접 차선 차량의 갑작스러운 끼어들기 |
-| 🚦 **교통 체증** | 선행차 급감속 → 저속 정체 → 재가속 |
+| **터널 진입** | GPS 신호가 완전히 차단되는 음영 구간 |
+| **GPS 단독 고장** | GPS만 블로킹되고 나머지 센서는 정상 작동하는 구간 |
+| **Yaw 센서 고장** | 자이로/요레이트 센서 측정 업데이트가 차단되는 구간 |
+| **컷인 대응** | 인접 차선 차량의 갑작스러운 끼어들기에 대응 |
+| **교통 체증** | 선행차 급감속, 저속 정체, 재가속 등 복합 상황 대응 |
 
 ### 핵심 기술 스택
 
@@ -56,7 +56,7 @@
 
 ---
 
-## 🔗 전체 파이프라인 구조
+## 전체 파이프라인 구조
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -100,9 +100,9 @@
 
 ---
 
-## 📊 Task 1: 종방향 속도 추정
+## Task 1: 종방향 속도 추정
 
-> **목적**: IMU 가속도계와 휠스피드 센서로부터 정밀한 종방향 속도 `v_best`를 추정
+> **목적**: IMU 가속도계와 휠스피드 센서로부터 정밀한 종방향 속도 `v_best` 추정
 
 ### 1-1. 데이터 전처리 (`Task1_main.m`)
 
@@ -113,7 +113,7 @@ accel_bias = mean(accel(1:head_n));
 accel = accel - accel_bias;
 ```
 
-- 100Hz 샘플링 데이터(약 243,766 샘플, ~40분 주행)를 로드
+- 100Hz 샘플링 데이터(약 243,766 샘플, ~40분 주행) 로드
 - IMU 가속도, GPS Speed2D, 4륜 휠스피드 추출
 - **정지 구간 바이어스 자동 제거**: 최초 10초(1000 샘플)의 평균값을 차감
 
@@ -166,7 +166,7 @@ GPS Speed2D를 미분하여 가속도를 역산하고, **7가지 수치 미분�
 | **F4** 2-State Adaptive KF | x = [v, b_a] | [SlipW, MahaThr, Q_ba] | `fminsearch` |
 | **F5** 3-State Adaptive KF | x = [v, b_a, b_w] | [SlipW, MahaThr, Q_ba, Q_bw] | `fminsearch` |
 
-**핵심 기법들**:
+**핵심 적용 기법**:
 
 - **Mahalanobis Distance 기반 이상치 거부**: 관측 혁신(innovation)이 임계값을 초과하면 해당 센서의 R을 1e9로 증가시켜 자동 차단
 - **HDOP/위성 수 기반 GPS 품질 판단**: HDOP > 3.0 또는 위성 수 < 4이면 GPS 관측 비활성화
@@ -184,7 +184,7 @@ GPS Speed2D를 미분하여 가속도를 역산하고, **7가지 수치 미분�
 
 ---
 
-## 🔄 Task 2: 요레이트 및 헤딩 추정
+## Task 2: 요레이트 및 헤딩 추정
 
 > **목적**: 자이로스코프(AngRateZ)와 차량 센서(YAW_RATE)를 융합하여 최적 요레이트 `yaw_best` 추정
 
@@ -215,7 +215,7 @@ GPS AngleHeading(0°~360° 방위각)을 미분하여 요레이트를 역산합�
 | **YF4** 2-State Adaptive KF | x = [ω, b_imu] | AngRateZ, YAW_RATE | Mahalanobis 게이트 |
 | **YF5** 3-State Adaptive KF | x = [ω, b_imu, b_sen] | AngRateZ, YAW_RATE | 이중 바이어스 + 센서 불일치 게이트 |
 
-**YF5 핵심 기법들**:
+**YF5 핵심 적용 기법**:
 
 1. **센서 부호 자동 보정**: YAW_RATE와 AngRateZ의 상관 방향을 내적으로 판별하여 자동 부호 반전
 2. **시간 지연 자동 보정**: 기본 상관 분석으로 YAW_RATE의 시간 지연을 추정하고 보간으로 보정
@@ -241,13 +241,13 @@ Robust Score = 0.50 × norm(Failure Path FinalAbs)
 
 ---
 
-## 🗺️ Task 3: 2D 위치 추정 (센서 융합)
+## Task 3: 2D 위치 추정 (센서 융합)
 
 > **목적**: 센서 데이터를 융합하여 2D 평면상의 (X, Y) 궤적을 추정
 
 ### 3-1. Late Fusion — 분리형 전략 (`Task3_LateFusion.m`)
 
-Task 1, 2에서 이미 정제된 `v_best`, `yaw_best`를 입력으로 받아 GPS와 결합합니다.
+Task 1, 2에서 정제된 `v_best`, `yaw_best`를 입력으로 받아 GPS와 결합합니다.
 
 **3단계 점진적 고도화**:
 
@@ -308,7 +308,7 @@ $$Y_p = Y_{k-1} + v_p \sin(\psi_p) \cdot \Delta t$$
 | F(2,6) | $-\sin\psi_p \Delta t^2$ | **가속도 바이어스가 위치에 미치는 체인룰 항** |
 | F(4,6) | $-\Delta t$ | 바이어스가 속도에 미치는 영향 |
 
-> ⚠️ **F(1,6)과 F(2,6)** 항은 $b_a$가 속도를 거쳐 위치에 미치는 편미분 체인룰(Chain Rule) 항으로, 초기 구현에서 누락되어 최적화 수렴이 불안정했던 핵심 버그를 수정한 부분입니다.
+> **참고**: F(1,6)과 F(2,6) 항은 가속도 바이어스가 속도를 거쳐 위치에 미치는 편미분 체인룰(Chain Rule) 항으로, 누락 시 최적화 수렴이 불안정해질 수 있습니다.
 
 **관측 모델 (6개 관측)**:
 $$z = [x_{GPS}, y_{GPS}, \psi_{GPS}, v_{GPS}, v_{whl}, \omega_{IMU}]^T$$
@@ -330,7 +330,7 @@ $$z = [x_{GPS}, y_{GPS}, \psi_{GPS}, v_{GPS}, v_{whl}, \omega_{IMU}]^T$$
 
 ---
 
-## 📈 Task 4: 알고리즘 벤치마크
+## Task 4: 알고리즘 벤치마크
 
 > **목적**: Late Fusion과 Early Fusion의 성능을 정량적으로 비교
 
@@ -350,7 +350,7 @@ $$z = [x_{GPS}, y_{GPS}, \psi_{GPS}, v_{GPS}, v_{whl}, \omega_{IMU}]^T$$
 
 ---
 
-## 🎮 Task 5 & 6: 3D ACC 시뮬레이션
+## Task 5 & 6: 3D ACC 시뮬레이션
 
 > **목적**: 위치 추정 EKF와 ACC 제어기를 통합하여 현실적 3D 주행 시뮬레이션 수행
 
@@ -359,9 +359,9 @@ $$z = [x_{GPS}, y_{GPS}, \psi_{GPS}, v_{GPS}, v_{whl}, \omega_{IMU}]^T$$
 | 구간 | 시간 | 시나리오 | 주요 이벤트 |
 |:---:|:---:|:---|:---|
 | S1 | 0~35s | 고속도로 순항 추종 | 90 km/h 정속 주행, 선행차 추종 |
-| S2 | 35~72s | 교통 체증 접근 & 회복 | 선행차 급감속 → 저속 정체(4 m/s) → 재가속 |
+| S2 | 35~72s | 교통 체증 접근 & 회복 | 선행차 급감속, 저속 정체(4 m/s), 재가속 |
 | S3 | 72~108s | 인접 차선 컷인 대응 | Sinusoidal 궤적 차선 변경, 급격한 Gap 축소 |
-| S4 | 108~150s | 터널 GPS 음영 | Dead Reckoning + 차선 중심 유사 관측 |
+| S4 | 108~150s | 터널 GPS 음영 | Dead Reckoning 및 차선 중심 유사 관측 |
 
 ### ACC 제어 로직
 
@@ -376,7 +376,7 @@ else:
     a_cmd = Kv·(V_set - v_ego)              → CRUISE
 ```
 
-여기서:
+상세 수식:
 - $D_{safe} = T_{hw} \cdot v_{ego} + D_{min}$ (동적 안전 거리)
 - $D_{danger} = T_{dgr} \cdot v_{ego} + D_{min}$ (위험 거리)
 - $TTC = \frac{gap}{\max(0.01, v_{ego} - v_{tgt})}$ (충돌 잔여 시간)
@@ -385,27 +385,27 @@ else:
 
 시뮬레이션 내 5-State EKF가 실시간으로 동작:
 - **GPS 구간**: 전체 5-상태 관측 (위치, 헤딩, 속도, 휠스피드)
-- **터널 구간**: 휠스피드 + 차선 중심 유사 관측 (lateral road constraint)으로 y축 공분산 폭발 방지
+- **터널 구간**: 휠스피드 및 차선 중심 유사 관측 (lateral road constraint)으로 y축 공분산 제어
 
 ### 3D 렌더링 특징
 
 - **차량 모델링**: 세단형 3D 모델 (하부 차체, 후드 슬로프, 캐빈, 헤드/테일라이트, 휠+허브캡)
-- **터널 구조물**: 아치형 와이어프레임 + 천장 조명
-- **배경 차량**: 5대 (다차선 분산 배치, Anti-Overlap 로직)
+- **터널 구조물**: 아치형 와이어프레임 및 천장 조명 시각화
+- **배경 차량**: 5대 다차선 분산 배치 및 Anti-Overlap 로직 적용
 - **레이더 FOV 시각화**: 전방 ±π/8 라디안 부채꼴
-- **경고 시스템**: TTC < 8초 또는 a_cmd < -2.0 시 레이더 콘 적색 점멸 + 화면 붉은색 플래시
+- **경고 시스템**: TTC < 8초 또는 제동 명령 < -2.0 시 레이더 적색 점멸 및 화면 경고 효과
 
 ---
 
-## 📐 수학적 기반 상세
+## 수학적 기반 상세
 
 ### Joseph Form 공분산 업데이트
 
-표준 칼만 업데이트 $P = (I-KH)P$는 부동소수점 오차로 인해 대칭성과 양의 정부호(Positive Definite) 속성이 깨질 수 있습니다. **Joseph Form**을 사용하여 이를 방지합니다:
+표준 칼만 업데이트 $P = (I-KH)P$는 부동소수점 오차로 인해 대칭성과 양의 정부호(Positive Definite) 속성이 깨질 수 있습니다. Joseph Form을 사용하여 이를 방지합니다:
 
 $$P^+ = (I - KH) P^- (I - KH)^T + K R K^T$$
 
-이 공식은 수학적으로 동치이면서도, 행렬 곱의 구조상 대칭성이 자동 보장됩니다.
+이 공식은 수학적으로 동치이면서도 행렬 곱의 구조상 대칭성이 자동 보장됩니다.
 
 ### Mahalanobis Distance 게이트
 
@@ -413,7 +413,7 @@ $$P^+ = (I - KH) P^- (I - KH)^T + K R K^T$$
 
 $$d_M = \sqrt{\frac{\nu^2}{HPH^T + R}}$$
 
-$d_M > \text{threshold}$이면 해당 관측의 R을 $10^9$으로 설정하여 사실상 무시합니다. 이는 GPS 멀티패스나 센서 스파이크에 대한 방어 기제입니다.
+$d_M > \text{threshold}$이면 해당 관측의 R을 $10^9$으로 설정하여 이상치를 방어합니다.
 
 ### Richardson Extrapolation
 
@@ -421,30 +421,30 @@ $d_M > \text{threshold}$이면 해당 관측의 R을 $10^9$으로 설정하여 �
 
 $$f'(x) \approx \frac{4 D(h) - D(2h)}{3}, \quad D(h) = \frac{f(x+h) - f(x-h)}{2h}$$
 
-O(h²)인 중심 차분을 결합하면 O(h⁴)의 정확도를 얻습니다.
+O(h²)인 중심 차분을 결합하여 O(h⁴)의 정확도를 확보합니다.
 
 ---
 
-## 🚀 실행 방법
+## 실행 방법
 
 ### 사전 요구사항
 
 - MATLAB R2023b 이상
 - Signal Processing Toolbox (선택사항)
-- 데이터 파일: `testset1.mat` (프로젝트 루트에 위치)
+- 데이터 파일: `testset1.mat` (프로젝트 루트에 위치해야 함)
 
-### 전체 파이프라인 한 번에 실행
+### 전체 파이프라인 일괄 실행
 
 ```matlab
 >> Task_run_all
 ```
 
-이 스크립트가 Task 1 ~ Task 6까지 순차적으로 실행하며, 각 단계의 성공/실패 여부와 소요 시간을 추적합니다.
+스크립트 실행 시 Task 1부터 Task 6까지 순차적으로 진행되며, 각 단계의 상태 및 소요 시간을 출력합니다.
 
-### 개별 Task 실행
+### 개별 Task 실행 순서
 
 ```matlab
->> Task1_main              % 데이터 로드 (필수 선행)
+>> Task1_main              % 데이터 로드 (필수)
 >> Task1_integration       % 적분법 비교
 >> Task1_comparison        % 미분법 비교
 >> Task1_advanced          % 속도 필터 최적화
@@ -459,11 +459,11 @@ O(h²)인 중심 차분을 결합하면 O(h⁴)의 정확도를 얻습니다.
 >> Task6_ACC_3D_Sim_EarlyFusion  % Early Fusion ACC 3D 시뮬레이션
 ```
 
-> **참고**: `testset1.mat`와 `ego_vehicle_payload.mat`는 용량이 크므로 (각 ~49MB, ~32MB) Git 저장소에 포함되지 않습니다. 별도로 준비해주세요.
+> **참고**: `testset1.mat` 및 `ego_vehicle_payload.mat` 등 대용량 데이터는 Git 저장소에 포함되지 않습니다.
 
 ---
 
-## 📁 파일 구조
+## 파일 구조
 
 ```
 team1_matlab_code/
@@ -471,62 +471,62 @@ team1_matlab_code/
 ├── Task_run_all.m                          # 전체 파이프라인 자동 실행 스크립트
 ├── Task_run_test.m                         # 테스트용 실행 스크립트
 │
-├── Task1_main.m                            # [STEP 1] 데이터 로드 및 전처리
-├── Task1_integration.m                     # [STEP 2] 9가지 수치 적분법 비교
-├── Task1_comparison.m                      # [STEP 3] 7가지 수치 미분법 비교
-├── Task1_advanced.m                        # [STEP 4] 5가지 속도 필터 자동 최적화
+├── Task1_main.m                            # 데이터 로드 및 전처리
+├── Task1_integration.m                     # 수치 적분법 비교
+├── Task1_comparison.m                      # 수치 미분법 비교
+├── Task1_advanced.m                        # 속도 필터 자동 최적화
 │
-├── Task2_yaw_diff_final.m                  # [STEP 5] 7가지 Yaw 미분법 비교
-├── Task2_yaw_int_final.m                   # [STEP 6] 9가지 Yaw 적분법 비교
-├── Task2_yaw_advanced_metrics_bias.m       # [STEP 7] 5가지 Yaw 필터 자동 최적화
-├── Task2_yaw_path_eval.m                   # [STEP 8] 경로 수준 Yaw 평가
-├── Task2_PathPrediction_BestVsWorst.m      # Yaw 경로 예측 Best vs Worst 비교
-├── Task2_run_only.m                        # Task2 단독 실행 스크립트
+├── Task2_yaw_diff_final.m                  # Yaw 미분법 비교
+├── Task2_yaw_int_final.m                   # Yaw 적분법 비교
+├── Task2_yaw_advanced_metrics_bias.m       # Yaw 필터 자동 최적화
+├── Task2_yaw_path_eval.m                   # 경로 수준 Yaw 평가
+├── Task2_PathPrediction_BestVsWorst.m      # Yaw 경로 예측 분석
+├── Task2_run_only.m                        # Task2 단독 실행
 │
-├── Task3_LateFusion.m                      # [STEP 9] Late Fusion (5-State EKF)
-├── Task3_EarlyFusion_Auto.m                # [STEP 10] Early Fusion (8-State EKF)
-├── Task3_EarlyFusion_Auto_old.m            # Early Fusion 이전 버전 (참조용)
+├── Task3_LateFusion.m                      # Late Fusion (5-State EKF)
+├── Task3_EarlyFusion_Auto.m                # Early Fusion (8-State EKF)
+├── Task3_EarlyFusion_Auto_old.m            # Early Fusion 이전 버전
 ├── Task3_Fusion_Flow.md                    # 융합 전략 설명 문서
 │
-├── Task4_comparison.m                      # [STEP 11] Late vs Early 정량 비교
+├── Task4_comparison.m                      # Late vs Early 정량 비교
 │
-├── Task5_ACC_3D_Sim.m                      # [STEP 12] Late Fusion ACC 3D 시뮬레이션
-├── Task6_ACC_3D_Sim_EarlyFusion.m          # [STEP 13] Early Fusion ACC 3D 시뮬레이션
+├── Task5_ACC_3D_Sim.m                      # Late Fusion ACC 3D 시뮬레이션
+├── Task6_ACC_3D_Sim_EarlyFusion.m          # Early Fusion ACC 3D 시뮬레이션
 │
-├── save_all_open_figures_as_pdf.m          # 열려있는 Figure → PDF 자동 저장
-├── test_determinism.m                      # 재현성 테스트
+├── save_all_open_figures_as_pdf.m          # 분석 결과 PDF 저장 유틸리티
+├── test_determinism.m                      # 재현성 검증 테스트
 │
 ├── V10_FINAL_Summary.md                    # 프로젝트 최종 요약 문서
-├── .gitignore                              # Git 제외 파일 설정
+├── .gitignore                              # Git 제외 설정 파일
 │
-├── testset1.mat                            # 센서 데이터 (~49 MB, Git 미포함)
-├── ego_vehicle_payload.mat                 # 자차 데이터 (~32 MB, Git 미포함)
-├── EarlyFusion_Simulation_v2.mp4           # 시뮬레이션 녹화 영상
+├── testset1.mat                            # 센서 데이터 (Git 미포함)
+├── ego_vehicle_payload.mat                 # 자차 데이터 (Git 미포함)
+├── EarlyFusion_Simulation_v2.mp4           # 시뮬레이션 영상 (Git 미포함)
 └── Final_Report_PDF/                       # 생성된 PDF 보고서 폴더
 ```
 
 ---
 
-## 🔧 핵심 최적화 및 버그 수정 이력
+## 핵심 최적화 및 버그 수정 이력
 
 | 날짜 | 파일 | 심각도 | 수정 내용 |
 |:---|:---|:---:|:---|
-| 2026-05-23 | `Task3_LateFusion.m` | 🔴 Critical | L3 비용함수 내 `gpsXL`/`gpsYL`를 `gpsXL(dsIdx)`/`gpsYL(dsIdx)`로 수정. 차원 불일치로 L3 최적화가 완전히 무력화되던 문제 해결 |
-| 2026-05-23 | `Task3_LateFusion.m` | 🟠 Significant | L2 예측 시 `v_ext(k)` → `v_ext(k-1)`로 수정. 현재 스텝 속도를 look-ahead로 참조하던 off-by-one 오류 수정 |
-| 2026-05-23 | `Task3_LateFusion.m` | 🟡 Minor | 비용함수를 `rmse_x + rmse_y` (1D 합산) → `sqrt(mean(dx²+dy²))` (2D 유클리드)로 통일 |
-| 2026-05-23 | `Task3_2D_Fusion.m` | 🟠 Significant | 공분산 업데이트를 표준형 `(I-KH)P` → **Joseph Form** `(I-KH)P(I-KH)' + KRK'`으로 교체 |
-| 2026-05-25 | `Task3_EarlyFusion_Auto.m` | 🔴 Critical | 8-State EKF Jacobian의 체인룰 누락 항 `F(1,6)`, `F(2,6)` 보충 (b_a → 위치 영향) |
-| 2026-05-25 | `Task3_LateFusion.m` | 🔴 Critical | 5-State EKF Jacobian 미분 누락 항 `F(1,5)`, `F(2,5)` 보충. Drift 기준점 터널 출구로 재조정 |
-| 2026-05-25 | `Task4_comparison.m` | 🟠 Significant | 배열 길이 불일치 방어 코드 추가, 레이블 `7-State` → `8-State` 정정 |
-| 2026-05-25 | `Task5_ACC_3D_Sim.m` | 🔴 Major | 배경 차량 다차선 분산 배치 + Anti-Overlap 추돌 방지 로직 적용 |
-| 2026-05-25 | `Task5_ACC_3D_Sim.m` | 🔴 Major | TTC < 8.0 또는 제동 명령 < -2.0 시 시각적 경고등 + 레이더 컬러 점멸 시스템 구현 |
+| 2026-05-23 | `Task3_LateFusion.m` | Critical | L3 비용함수 내 `gpsXL`/`gpsYL`를 `gpsXL(dsIdx)`/`gpsYL(dsIdx)`로 수정하여 차원 불일치로 인한 최적화 실패 문제 해결 |
+| 2026-05-23 | `Task3_LateFusion.m` | Significant | L2 예측 시 `v_ext(k)` → `v_ext(k-1)`로 수정하여 off-by-one 오류 방지 |
+| 2026-05-23 | `Task3_LateFusion.m` | Minor | 비용함수를 1D 합산(`rmse_x + rmse_y`)에서 2D 유클리드 기준(`sqrt(mean(dx²+dy²))`)으로 통일 |
+| 2026-05-23 | `Task3_2D_Fusion.m` | Significant | 공분산 업데이트를 표준형에서 **Joseph Form**으로 교체하여 수치 안정성 확보 |
+| 2026-05-25 | `Task3_EarlyFusion_Auto.m` | Critical | 8-State EKF Jacobian의 체인룰 누락 항 `F(1,6)`, `F(2,6)` 보충 (가속도 바이어스가 위치에 미치는 영향) |
+| 2026-05-25 | `Task3_LateFusion.m` | Critical | 5-State EKF Jacobian 미분 누락 항 `F(1,5)`, `F(2,5)` 보충 및 Drift 기준점을 터널 출구로 재조정 |
+| 2026-05-25 | `Task4_comparison.m` | Significant | 배열 길이 불일치 방어 코드 추가 및 레이블 정정 (`7-State` → `8-State`) |
+| 2026-05-25 | `Task5_ACC_3D_Sim.m` | Major | 배경 차량 다차선 분산 배치 및 Anti-Overlap 추돌 방지 로직 적용 |
+| 2026-05-25 | `Task5_ACC_3D_Sim.m` | Major | 위급 상황(TTC < 8.0 또는 제동 명령 < -2.0) 시 시각적 경고등 시스템 추가 |
 
 ---
 
 <div align="center">
 
-**Made with ❤️ by Team 1**
+**Made by Team 1**
 
-*수치해석 프로젝트 — 2026*
+*Numerical Analysis Project — 2026*
 
 </div>
